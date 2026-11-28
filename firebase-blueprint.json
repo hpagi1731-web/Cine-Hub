@@ -1,0 +1,298 @@
+{
+  "entities": {
+    "CatalogTitle": {
+      "title": "CatalogTitle",
+      "description": "A published or draft movie or web series release entry in the CineHub 4K catalog.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Display title of the movie or web series."
+        },
+        "releaseTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Full release headline including year, audio tracks, and resolution."
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Short promotional tagline."
+        },
+        "year": {
+          "type": "integer",
+          "description": "Release year (1900-2100)."
+        },
+        "releaseDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Formatted release date string."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Bollywood", "Hollywood", "South Cinema", "Web Series"],
+          "description": "Primary regional or format category."
+        },
+        "genres": {
+          "type": "array",
+          "description": "Bounded list of up to 6 genre labels."
+        },
+        "languages": {
+          "type": "array",
+          "description": "Bounded list of up to 6 audio language names."
+        },
+        "isDualAudio": {
+          "type": "boolean",
+          "description": "Whether multiple audio language tracks are included."
+        },
+        "topResolution": {
+          "type": "string",
+          "enum": ["4K UHD", "1080p HDR", "1080p", "720p"],
+          "description": "Highest available video resolution."
+        },
+        "imdbRating": {
+          "type": "number",
+          "description": "IMDb rating between 0 and 10."
+        },
+        "runtime": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Movie duration or series episode runtime summary."
+        },
+        "certification": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "description": "Age certification label."
+        },
+        "director": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Director name."
+        },
+        "cast": {
+          "type": "array",
+          "description": "Bounded list of up to 12 principal cast names."
+        },
+        "synopsis": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "Plot synopsis."
+        },
+        "posterImage": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional poster URL (https:// or local /src/assets/ path)."
+        },
+        "backdropImage": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional widescreen backdrop URL."
+        },
+        "artwork": {
+          "type": "object",
+          "description": "Fallback theatrical vector poster motif and palette."
+        },
+        "mediaSpecs": {
+          "type": "object",
+          "description": "Technical codec, bitrate, audio, and container metadata."
+        },
+        "editions": {
+          "type": "array",
+          "description": "Bounded list of up to 8 downloadable/streamable resolution tiers."
+        },
+        "sceneFrames": {
+          "type": "array",
+          "description": "Bounded list of up to 6 scene frame captures."
+        },
+        "seasons": {
+          "type": "array",
+          "description": "Optional bounded list of up to 12 seasons for web series."
+        },
+        "previewLines": {
+          "type": "array",
+          "description": "Bounded list of up to 12 timed subtitle preview cues."
+        },
+        "trendingRank": {
+          "type": "integer",
+          "description": "Optional trending rank (0 means unranked, 1-20 ranked)."
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether this title is spotlighted in the homepage hero."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published", "draft"],
+          "description": "Publication visibility state."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who created this catalog title."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of document creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "title",
+        "releaseTitle",
+        "tagline",
+        "year",
+        "releaseDate",
+        "category",
+        "genres",
+        "languages",
+        "isDualAudio",
+        "topResolution",
+        "imdbRating",
+        "runtime",
+        "certification",
+        "director",
+        "cast",
+        "synopsis",
+        "artwork",
+        "mediaSpecs",
+        "editions",
+        "sceneFrames",
+        "previewLines",
+        "featured",
+        "status",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator grant document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the granted administrator."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Human-readable label for this administrator."
+        },
+        "grantedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the bootstrapped admin who granted access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["uid", "label", "grantedBy", "createdAt"]
+    },
+    "WatchlistEntry": {
+      "title": "WatchlistEntry",
+      "description": "Private user bookmark referencing a catalog title.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "titleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Referenced document ID in /titles."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when bookmarked."
+        }
+      },
+      "required": ["userId", "titleId", "createdAt"]
+    },
+    "UserRating": {
+      "title": "UserRating",
+      "description": "Private 1-5 star user rating referencing a catalog title.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "titleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Referenced document ID in /titles."
+        },
+        "rating": {
+          "type": "integer",
+          "description": "Star rating integer from 1 to 5."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when rating was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when rating was last updated."
+        }
+      },
+      "required": ["userId", "titleId", "rating", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/titles/{titleId}": {
+      "schema": { "$ref": "#/entities/CatalogTitle" },
+      "description": "Publicly readable published catalog titles; draft viewing and all mutations restricted to verified administrators."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted administrator access registry managed exclusively by the bootstrapped admin."
+    },
+    "/users/{userId}/watchlist/{titleId}": {
+      "schema": { "$ref": "#/entities/WatchlistEntry" },
+      "description": "Private per-user saved watchlist bookmarks."
+    },
+    "/users/{userId}/ratings/{titleId}": {
+      "schema": { "$ref": "#/entities/UserRating" },
+      "description": "Private per-user 1-5 star ratings."
+    }
+  }
+}

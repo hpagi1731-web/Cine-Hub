@@ -1,0 +1,6 @@
+{
+  "name": "CineHub 4K",
+  "description": "High-density dark cinema directory for 4K UHD, Dual Audio, Bollywood, Hollywood, South Cinema, and Web Series releases with technical release specs, frame previews, and watchlist management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

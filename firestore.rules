@@ -1,0 +1,246 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'hjpagi@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+        (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isSafeImageUrl(val) {
+      return val is string && val.size() <= 500 &&
+        (val.size() == 0 || val.matches('^https://.*$') || val.matches('^/src/assets/.*$'));
+    }
+
+    function isValidArtwork(art) {
+      return art is map &&
+        art.keys().hasAll(['motif', 'palette', 'accent']) &&
+        art.keys().hasOnly(['motif', 'palette', 'accent']) &&
+        art.motif is string && art.motif.size() >= 1 && art.motif.size() <= 30 &&
+        art.palette is list && art.palette.size() == 3 &&
+        art.palette[0] is string && art.palette[0].size() <= 20 &&
+        art.palette[1] is string && art.palette[1].size() <= 20 &&
+        art.palette[2] is string && art.palette[2].size() <= 20 &&
+        art.accent is string && art.accent.size() >= 1 && art.accent.size() <= 20;
+    }
+
+    function isValidMediaSpecs(specs) {
+      return specs is map &&
+        specs.keys().hasAll(['source', 'videoCodec', 'colorProfile', 'audioChannels', 'subtitles', 'container']) &&
+        specs.keys().hasOnly(['source', 'videoCodec', 'colorProfile', 'audioChannels', 'subtitles', 'container']) &&
+        specs.source is string && specs.source.size() >= 1 && specs.source.size() <= 120 &&
+        specs.videoCodec is string && specs.videoCodec.size() >= 1 && specs.videoCodec.size() <= 120 &&
+        specs.colorProfile is string && specs.colorProfile.size() >= 1 && specs.colorProfile.size() <= 120 &&
+        specs.audioChannels is string && specs.audioChannels.size() >= 1 && specs.audioChannels.size() <= 160 &&
+        specs.subtitles is string && specs.subtitles.size() >= 1 && specs.subtitles.size() <= 160 &&
+        specs.container is string && specs.container.size() >= 1 && specs.container.size() <= 80;
+    }
+
+    function isValidCatalogTitle(data) {
+      return data.keys().hasAll([
+          'title', 'releaseTitle', 'tagline', 'year', 'releaseDate',
+          'category', 'genres', 'languages', 'isDualAudio', 'topResolution',
+          'imdbRating', 'runtime', 'certification', 'director', 'cast',
+          'synopsis', 'artwork', 'mediaSpecs', 'editions', 'sceneFrames',
+          'previewLines', 'featured', 'status', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'releaseTitle', 'tagline', 'year', 'releaseDate',
+          'category', 'genres', 'languages', 'isDualAudio', 'topResolution',
+          'imdbRating', 'runtime', 'certification', 'director', 'cast',
+          'synopsis', 'posterImage', 'backdropImage', 'artwork', 'mediaSpecs',
+          'editions', 'sceneFrames', 'seasons', 'previewLines', 'trendingRank',
+          'featured', 'status', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.releaseTitle is string && data.releaseTitle.size() >= 1 && data.releaseTitle.size() <= 240 &&
+        data.tagline is string && data.tagline.size() <= 240 &&
+        data.year is int && data.year >= 1900 && data.year <= 2100 &&
+        data.releaseDate is string && data.releaseDate.size() >= 1 && data.releaseDate.size() <= 40 &&
+        data.category in ['Bollywood', 'Hollywood', 'South Cinema', 'Web Series'] &&
+        data.genres is list && data.genres.size() >= 1 && data.genres.size() <= 6 &&
+        data.genres[0] is string && data.genres[0].size() >= 1 && data.genres[0].size() <= 40 &&
+        data.languages is list && data.languages.size() >= 1 && data.languages.size() <= 6 &&
+        data.languages[0] is string && data.languages[0].size() >= 1 && data.languages[0].size() <= 40 &&
+        data.isDualAudio is bool &&
+        data.topResolution in ['4K UHD', '1080p HDR', '1080p', '720p'] &&
+        data.imdbRating is number && data.imdbRating >= 0 && data.imdbRating <= 10 &&
+        data.runtime is string && data.runtime.size() >= 1 && data.runtime.size() <= 40 &&
+        data.certification is string && data.certification.size() >= 1 && data.certification.size() <= 20 &&
+        data.director is string && data.director.size() >= 1 && data.director.size() <= 120 &&
+        data.cast is list && data.cast.size() >= 1 && data.cast.size() <= 12 &&
+        data.cast[0] is string && data.cast[0].size() >= 1 && data.cast[0].size() <= 100 &&
+        data.synopsis is string && data.synopsis.size() >= 1 && data.synopsis.size() <= 2000 &&
+        (!('posterImage' in data) || isSafeImageUrl(data.posterImage)) &&
+        (!('backdropImage' in data) || isSafeImageUrl(data.backdropImage)) &&
+        isValidArtwork(data.artwork) &&
+        isValidMediaSpecs(data.mediaSpecs) &&
+        data.editions is list && data.editions.size() >= 1 && data.editions.size() <= 8 && data.editions[0] is map &&
+        data.sceneFrames is list && data.sceneFrames.size() >= 1 && data.sceneFrames.size() <= 6 && data.sceneFrames[0] is map &&
+        (!('seasons' in data) || (data.seasons is list && data.seasons.size() <= 12 && (data.seasons.size() == 0 || data.seasons[0] is map))) &&
+        data.previewLines is list && data.previewLines.size() <= 12 && (data.previewLines.size() == 0 || data.previewLines[0] is map) &&
+        (!('trendingRank' in data) || (data.trendingRank is int && data.trendingRank >= 0 && data.trendingRank <= 20)) &&
+        data.featured is bool &&
+        data.status in ['published', 'draft'] &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data, adminUid) {
+      return data.keys().hasAll(['uid', 'label', 'grantedBy', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'label', 'grantedBy', 'createdAt']) &&
+        isValidId(data.uid) && data.uid == adminUid &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 120 &&
+        isValidId(data.grantedBy) && data.grantedBy == request.auth.uid &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidWatchlistEntry(data, userId, titleId) {
+      return data.keys().hasAll(['userId', 'titleId', 'createdAt']) &&
+        data.keys().hasOnly(['userId', 'titleId', 'createdAt']) &&
+        isValidId(data.userId) && data.userId == userId &&
+        isValidId(data.titleId) && data.titleId == titleId &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUserRating(data, userId, titleId) {
+      return data.keys().hasAll(['userId', 'titleId', 'rating', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['userId', 'titleId', 'rating', 'createdAt', 'updatedAt']) &&
+        isValidId(data.userId) && data.userId == userId &&
+        isValidId(data.titleId) && data.titleId == titleId &&
+        data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /titles/{titleId} ---
+    match /titles/{titleId} {
+      allow get: if isValidId(titleId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isBootstrappedAdmin();
+
+      allow create: if isVerified() &&
+        isValidId(titleId) &&
+        isValidCatalogTitle(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isVerified() &&
+        isValidId(titleId) &&
+        isValidCatalogTitle(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'releaseTitle', 'tagline', 'year', 'releaseDate',
+          'category', 'genres', 'languages', 'isDualAudio', 'topResolution',
+          'imdbRating', 'runtime', 'certification', 'director', 'cast',
+          'synopsis', 'posterImage', 'backdropImage', 'artwork', 'mediaSpecs',
+          'editions', 'sceneFrames', 'seasons', 'previewLines', 'trendingRank',
+          'featured', 'status', 'updatedAt'
+        ]) &&
+        isAdmin();
+
+      allow delete: if isVerified() && isValidId(titleId) && isAdmin();
+    }
+
+    // --- Collection: /admins/{adminUid} ---
+    match /admins/{adminUid} {
+      allow get: if isVerified() && isValidId(adminUid) && (request.auth.uid == adminUid || isBootstrappedAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isBootstrappedAdmin() &&
+        isValidId(adminUid) &&
+        isValidAdminRecord(incoming(), adminUid) &&
+        incoming().createdAt == request.time;
+      allow update: if isBootstrappedAdmin() &&
+        isValidId(adminUid) &&
+        isValidAdminRecord(incoming(), adminUid) &&
+        incoming().uid == existing().uid &&
+        incoming().grantedBy == existing().grantedBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['label']);
+      allow delete: if isBootstrappedAdmin() && isValidId(adminUid);
+    }
+
+    // --- Collection: /users/{userId}/watchlist/{titleId} ---
+    match /users/{userId}/watchlist/{titleId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(titleId);
+      allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidId(titleId) &&
+        isValidWatchlistEntry(incoming(), userId, titleId) &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/titles/$(titleId));
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(titleId);
+    }
+
+    // --- Collection: /users/{userId}/ratings/{titleId} ---
+    match /users/{userId}/ratings/{titleId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(titleId);
+      allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidId(titleId) &&
+        isValidUserRating(incoming(), userId, titleId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/titles/$(titleId));
+
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidId(titleId) &&
+        isValidUserRating(incoming(), userId, titleId) &&
+        incoming().userId == existing().userId &&
+        incoming().titleId == existing().titleId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'updatedAt']);
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(titleId);
+    }
+  }
+}
