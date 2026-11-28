@@ -328,10 +328,10 @@ export function TitleDetailView({
       <section className="mt-10 border-t border-white/[0.08] pt-8">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-xl font-semibold text-white">
-            Available Editions & Streaming Tiers
+            Available Editions & Downloads
           </h2>
           <span className="text-xs text-zinc-400">
-            Select a quality tier to stream preview or save to Offline Queue
+            Select a quality tier to preview or download
           </span>
         </div>
 
@@ -401,12 +401,12 @@ export function TitleDetailView({
                             {isQueued ? (
                               <>
                                 <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>Queued</span>
+                                <span>In Downloads</span>
                               </>
                             ) : (
                               <>
                                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>Queue Offline</span>
+                                <span>Download</span>
                               </>
                             )}
                           </button>
@@ -519,7 +519,7 @@ export function TitleDetailView({
                       ) : (
                         <Download className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
-                      <span>{isQueued ? 'Queued' : 'Queue'}</span>
+                      <span>{isQueued ? 'In Downloads' : 'Download'}</span>
                     </button>
                   </div>
                 </div>

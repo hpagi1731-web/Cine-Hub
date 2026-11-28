@@ -401,10 +401,10 @@ export default function App() {
   const handleQueueEdition = (item: CatalogTitle, edition: ReleaseEdition) => {
     setOfflineQueue((prev) => {
       if (prev.some((entry) => entry.editionId === edition.id)) {
-        showToast(`${edition.label} is already in your Offline Queue`);
+        showToast(`${edition.label} is already in your Downloads`);
         return prev;
       }
-      showToast(`Queued ${item.title} (${edition.label}) for offline playback`);
+      showToast(`Started download: ${item.title} (${edition.label})`);
       return [
         {
           editionId: edition.id,

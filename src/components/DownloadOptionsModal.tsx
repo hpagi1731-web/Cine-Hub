@@ -124,7 +124,7 @@ export function DownloadOptionsModal({
                     {isQueued ? (
                       <>
                         <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Queued</span>
+                        <span>In Downloads</span>
                       </>
                     ) : (
                       <>
@@ -162,7 +162,7 @@ export function DownloadOptionsModal({
               }}
               className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#F2B705]/40 bg-[#F2B705]/10 px-3 text-xs font-semibold text-[#F2B705] hover:bg-[#F2B705]/20 cursor-pointer"
             >
-              <span>View Offline Queue</span>
+              <span>View Downloads</span>
             </button>
           )}
         </div>

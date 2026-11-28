@@ -51,7 +51,7 @@ export function WatchlistDrawer({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Watchlist and offline queue"
+      aria-label="Watchlist and downloads"
       onClick={onClose}
       className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-xs"
     >
@@ -98,7 +98,7 @@ export function WatchlistDrawer({
               }`}
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Offline Queue ({queueItems.length})</span>
+              <span>Downloads ({queueItems.length})</span>
             </button>
           </div>
         </div>
@@ -167,10 +167,10 @@ export function WatchlistDrawer({
             <div className="rounded-xl border border-white/[0.08] bg-[#131317] p-8 text-center">
               <Download className="mx-auto h-7 w-7 text-zinc-500" aria-hidden="true" />
               <div className="mt-3 text-sm font-semibold text-zinc-200">
-                No editions queued offline
+                No active downloads
               </div>
               <p className="mt-1 text-xs leading-relaxed text-zinc-400">
-                Open any movie or series release page and select a resolution tier (480p to 4K UHD) to queue it here.
+                Click Download on any movie or series to pick a resolution tier (480p to 4K UHD) and track it here.
               </p>
             </div>
           ) : (
@@ -221,10 +221,10 @@ export function WatchlistDrawer({
                       <div className="flex items-center justify-between font-mono text-[11px] tabular-nums">
                         <span className={done ? 'text-emerald-400' : 'text-zinc-400'}>
                           {done
-                            ? 'Ready Offline'
+                            ? 'Downloaded'
                             : entry.paused
                               ? 'Paused'
-                              : 'Caching Package...'}
+                              : 'Downloading...'}
                         </span>
                         <span className="text-zinc-200">{entry.progress}%</span>
                       </div>
