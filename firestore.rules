@@ -50,6 +50,11 @@ service cloud.firestore {
         (val.size() == 0 || val.matches('^https://.*$') || val.matches('^/src/assets/.*$'));
     }
 
+    function isSafeDownloadUrl(val) {
+      return val is string && val.size() <= 1000 &&
+        (val.size() == 0 || val.matches('^https?://.*$'));
+    }
+
     function isValidArtwork(art) {
       return art is map &&
         art.keys().hasAll(['motif', 'palette', 'accent']) &&
@@ -114,6 +119,7 @@ service cloud.firestore {
         isValidArtwork(data.artwork) &&
         isValidMediaSpecs(data.mediaSpecs) &&
         data.editions is list && data.editions.size() >= 1 && data.editions.size() <= 8 && data.editions[0] is map &&
+        (!('downloadUrl' in data.editions[0]) || isSafeDownloadUrl(data.editions[0].downloadUrl)) &&
         data.sceneFrames is list && data.sceneFrames.size() >= 1 && data.sceneFrames.size() <= 6 && data.sceneFrames[0] is map &&
         (!('seasons' in data) || (data.seasons is list && data.seasons.size() <= 12 && (data.seasons.size() == 0 || data.seasons[0] is map))) &&
         data.previewLines is list && data.previewLines.size() <= 12 && (data.previewLines.size() == 0 || data.previewLines[0] is map) &&

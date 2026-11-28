@@ -15,6 +15,7 @@ import {
   ReleaseEdition,
   SceneFrame,
 } from '../data/catalog';
+import { isSafeDownloadUrl } from '../lib/catalogService';
 import { MotifSceneSvg, PosterArtwork } from './PosterArtwork';
 
 interface TitleDetailViewProps {
@@ -351,6 +352,8 @@ export function TitleDetailView({
                 {item.editions.map((edition) => {
                   const isQueued = queuedEditionIds.has(edition.id);
                   const isCopied = copiedId === edition.id;
+                  const hasCustomLink = isSafeDownloadUrl(edition.downloadUrl);
+                  const safeUrl = hasCustomLink ? edition.downloadUrl!.trim() : '';
                   return (
                     <tr
                       key={edition.id}
@@ -362,6 +365,11 @@ export function TitleDetailView({
                         </div>
                         <div className="mt-0.5 text-xs text-zinc-500">
                           Mirror: {edition.mirrorHost}
+                          {hasCustomLink && (
+                            <>
+                              {' '}· <span className="text-emerald-400">Direct Link</span>
+                            </>
+                          )}
                         </div>
                       </td>
                       <td className="px-4 py-3.5 font-mono text-xs text-zinc-300 tabular-nums">
@@ -389,27 +397,40 @@ export function TitleDetailView({
                             <span>Stream</span>
                           </button>
 
-                          <button
-                            type="button"
-                            onClick={() => onQueueEdition(item, edition)}
-                            className={`inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                              isQueued
-                                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                                : 'bg-[#F2B705] text-[#09090B] hover:bg-[#eab308]'
-                            }`}
-                          >
-                            {isQueued ? (
-                              <>
-                                <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>In Downloads</span>
-                              </>
-                            ) : (
-                              <>
-                                <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>Download</span>
-                              </>
-                            )}
-                          </button>
+                          {hasCustomLink ? (
+                            <a
+                              href={safeUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() => onQueueEdition(item, edition)}
+                              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#F2B705] px-3 text-xs font-semibold text-[#09090B] transition-colors hover:bg-[#eab308] whitespace-nowrap shrink-0"
+                            >
+                              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Download</span>
+                            </a>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => onQueueEdition(item, edition)}
+                              className={`inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                                isQueued
+                                  ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                                  : 'bg-[#F2B705] text-[#09090B] hover:bg-[#eab308]'
+                              }`}
+                            >
+                              {isQueued ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>In Downloads</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>Download</span>
+                                </>
+                              )}
+                            </button>
+                          )}
 
                           <button
                             type="button"

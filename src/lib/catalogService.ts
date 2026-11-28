@@ -60,6 +60,8 @@ export const BLUEPRINT_LIMITS = {
   synopsisMax: 2000,
   imageUrlMax: 500,
   safeImageUrlPattern: /^($|https:\/\/.*|\/src\/assets\/.*)$/,
+  downloadUrlMax: 1000,
+  safeDownloadUrlPattern: /^($|https?:\/\/.*)$/,
   genresMax: 6,
   languagesMax: 6,
   castMax: 12,
@@ -69,6 +71,16 @@ export const BLUEPRINT_LIMITS = {
   previewLinesMax: 12,
   labelMax: 120,
 } as const;
+
+export function isSafeDownloadUrl(url?: string): boolean {
+  if (!url) return false;
+  const trimmed = url.trim();
+  return (
+    trimmed.length > 0 &&
+    trimmed.length <= BLUEPRINT_LIMITS.downloadUrlMax &&
+    /^https?:\/\/.+$/i.test(trimmed)
+  );
+}
 
 export function slugifyTitleId(input: string): string {
   const cleaned = input
@@ -208,7 +220,7 @@ function buildSanitizedTitleFields(input: TitleFormPayload) {
     BLUEPRINT_LIMITS.synopsisMax
   );
 
-  const editions = (
+  const rawEditions = (
     input.editions.length > 0
       ? input.editions
       : [
@@ -221,9 +233,30 @@ function buildSanitizedTitleFields(input: TitleFormPayload) {
             bitrate: '3.2 Mbps',
             audio: `${languages.join(' + ')} DD+ 5.1`,
             mirrorHost: 'ArchiveCDN Fiber',
+            downloadUrl: '',
           },
         ]
   ).slice(0, BLUEPRINT_LIMITS.editionsMax);
+
+  const editions = rawEditions.map((ed, index) => {
+    const rawUrl = (ed.downloadUrl || '').trim().slice(0, BLUEPRINT_LIMITS.downloadUrlMax);
+    if (rawUrl && !BLUEPRINT_LIMITS.safeDownloadUrlPattern.test(rawUrl)) {
+      throw new Error(
+        `Edition "${ed.label || `#${index + 1}`}" download link must start with https:// or http://`
+      );
+    }
+    return {
+      id: sanitizeString(ed.id || `${input.id}-ed-${index + 1}`, 80),
+      label: sanitizeString(ed.label || `Edition ${index + 1}`, 120),
+      resolution: sanitizeString(ed.resolution || '1920 × 1080', 40),
+      codec: sanitizeString(ed.codec || 'x265 10-bit', 60),
+      size: sanitizeString(ed.size || '2.0 GB', 40),
+      bitrate: sanitizeString(ed.bitrate || '3.0 Mbps', 40),
+      audio: sanitizeString(ed.audio || `${languages.join(' + ')} DD+ 5.1`, 100),
+      mirrorHost: sanitizeString(ed.mirrorHost || 'Direct Mirror', 80),
+      downloadUrl: rawUrl,
+    };
+  });
 
   const sceneFrames = (
     input.sceneFrames.length > 0

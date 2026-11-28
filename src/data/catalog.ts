@@ -30,6 +30,7 @@ export interface ReleaseEdition {
   bitrate: string;
   audio: string;
   mirrorHost: string;
+  downloadUrl?: string;
 }
 
 export interface SceneFrame {

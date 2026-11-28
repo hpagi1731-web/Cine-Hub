@@ -8,6 +8,7 @@ import {
   Edit3,
   Eye,
   EyeOff,
+  Link2,
   LogIn,
   LogOut,
   Plus,
@@ -32,6 +33,7 @@ import {
   deleteCatalogTitle,
   grantAdminRole,
   isBootstrappedAdminUser,
+  isSafeDownloadUrl,
   revokeAdminRole,
   seedStarterCatalogToFirestore,
   slugifyTitleId,
@@ -185,6 +187,7 @@ function createEmptyDraft(): EditorDraft {
         bitrate: '1.4 Mbps',
         audio: 'Dual Audio DD 5.1',
         mirrorHost: 'DirectStream Edge',
+        downloadUrl: '',
       },
       {
         id: `ed-${Date.now()}-1080`,
@@ -195,6 +198,7 @@ function createEmptyDraft(): EditorDraft {
         bitrate: '3.6 Mbps',
         audio: 'Dual Audio DD+ 5.1',
         mirrorHost: 'ArchiveCDN Fiber',
+        downloadUrl: '',
       },
       {
         id: `ed-${Date.now()}-2160`,
@@ -205,6 +209,7 @@ function createEmptyDraft(): EditorDraft {
         bitrate: '11.4 Mbps',
         audio: 'Atmos 7.1 + Hindi 5.1',
         mirrorHost: 'MasterVault 4K',
+        downloadUrl: '',
       },
     ],
     trendingRank: 0,
@@ -456,6 +461,16 @@ export function AdminPanel({
     ) {
       setFormError('Backdrop URL must begin with https:// or use a built-in /src/assets/ asset.');
       return;
+    }
+
+    for (const ed of draft.editions) {
+      const url = (ed.downloadUrl || '').trim();
+      if (url && !BLUEPRINT_LIMITS.safeDownloadUrlPattern.test(url)) {
+        setFormError(
+          `Download link for "${ed.label || 'tier'}" must start with https:// or http://`
+        );
+        return;
+      }
     }
 
     const genres = draft.genresText
@@ -975,7 +990,22 @@ export function AdminPanel({
                               {item.topResolution} · ★ {item.imdbRating.toFixed(1)}
                             </div>
                             <div className="mt-0.5 text-zinc-500">
-                              {item.editions.length} tiers · {item.runtime}
+                              {item.editions.length} tiers ·{' '}
+                              <span
+                                className={
+                                  item.editions.some((ed) => isSafeDownloadUrl(ed.downloadUrl))
+                                    ? 'text-emerald-400'
+                                    : 'text-zinc-500'
+                                }
+                              >
+                                {
+                                  item.editions.filter((ed) =>
+                                    isSafeDownloadUrl(ed.downloadUrl)
+                                  ).length
+                                }{' '}
+                                links
+                              </span>{' '}
+                              · {item.runtime}
                             </div>
                           </td>
 
@@ -1631,8 +1661,13 @@ export function AdminPanel({
               {/* Section 5: Release Editions Builder */}
               <div className="border-t border-white/[0.08] pt-5">
                 <div className="flex items-center justify-between">
-                  <div className="text-xs font-semibold text-zinc-200">
-                    Download / Streaming Resolution Tiers (max 8)
+                  <div>
+                    <div className="text-xs font-semibold text-zinc-200">
+                      Download / Streaming Resolution Tiers (max 8)
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-zinc-500">
+                      Paste a custom https:// download URL on any tier to make its Download button open your link directly.
+                    </p>
                   </div>
                   {draft.editions.length < BLUEPRINT_LIMITS.editionsMax && (
                     <button
@@ -1651,11 +1686,12 @@ export function AdminPanel({
                               bitrate: '480 kbps',
                               audio: 'Hindi AAC 2.0',
                               mirrorHost: 'CloudVault Fast',
+                              downloadUrl: '',
                             },
                           ],
                         }))
                       }
-                      className="inline-flex h-8 items-center gap-1 rounded-md border border-white/12 bg-[#131317] px-2.5 text-xs text-zinc-200 hover:text-white cursor-pointer"
+                      className="inline-flex h-8 items-center gap-1 rounded-md border border-white/12 bg-[#131317] px-2.5 text-xs text-zinc-200 hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Add Tier</span>
@@ -1667,67 +1703,98 @@ export function AdminPanel({
                   {draft.editions.map((ed, idx) => (
                     <div
                       key={ed.id}
-                      className="grid grid-cols-2 gap-2 rounded-lg border border-white/[0.08] bg-[#09090B] p-3 sm:grid-cols-6"
+                      className="space-y-2 rounded-lg border border-white/[0.08] bg-[#09090B] p-3"
                     >
-                      <input
-                        type="text"
-                        value={ed.label}
-                        onChange={(e) => {
-                          const next = [...draft.editions];
-                          next[idx] = { ...ed, label: e.target.value };
-                          setDraft((d) => ({ ...d, editions: next }));
-                        }}
-                        placeholder="Edition label"
-                        className="col-span-2 h-9 rounded border border-white/10 bg-[#131317] px-2.5 text-xs text-white"
-                      />
-                      <input
-                        type="text"
-                        value={ed.resolution}
-                        onChange={(e) => {
-                          const next = [...draft.editions];
-                          next[idx] = { ...ed, resolution: e.target.value };
-                          setDraft((d) => ({ ...d, editions: next }));
-                        }}
-                        placeholder="1920 × 1080"
-                        className="h-9 rounded border border-white/10 bg-[#131317] px-2.5 font-mono text-xs text-zinc-200"
-                      />
-                      <input
-                        type="text"
-                        value={ed.size}
-                        onChange={(e) => {
-                          const next = [...draft.editions];
-                          next[idx] = { ...ed, size: e.target.value };
-                          setDraft((d) => ({ ...d, editions: next }));
-                        }}
-                        placeholder="2.4 GB"
-                        className="h-9 rounded border border-white/10 bg-[#131317] px-2.5 font-mono text-xs text-[#F2B705]"
-                      />
-                      <input
-                        type="text"
-                        value={ed.audio}
-                        onChange={(e) => {
-                          const next = [...draft.editions];
-                          next[idx] = { ...ed, audio: e.target.value };
-                          setDraft((d) => ({ ...d, editions: next }));
-                        }}
-                        placeholder="Dual Audio 5.1"
-                        className="h-9 rounded border border-white/10 bg-[#131317] px-2.5 text-xs text-zinc-200"
-                      />
-                      <div className="flex justify-end">
-                        <button
-                          type="button"
-                          disabled={draft.editions.length <= 1}
-                          onClick={() =>
-                            setDraft((d) => ({
-                              ...d,
-                              editions: d.editions.filter((_, i) => i !== idx),
-                            }))
-                          }
-                          aria-label="Remove resolution tier"
-                          className="inline-flex h-9 w-9 items-center justify-center rounded border border-white/10 text-zinc-400 hover:text-red-400 disabled:opacity-30 cursor-pointer"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
+                        <input
+                          type="text"
+                          value={ed.label}
+                          onChange={(e) => {
+                            const next = [...draft.editions];
+                            next[idx] = { ...ed, label: e.target.value };
+                            setDraft((d) => ({ ...d, editions: next }));
+                          }}
+                          placeholder="Edition label"
+                          aria-label={`Edition ${idx + 1} label`}
+                          className="col-span-2 h-9 rounded border border-white/10 bg-[#131317] px-2.5 text-xs text-white focus:border-[#F2B705] focus:outline-none"
+                        />
+                        <input
+                          type="text"
+                          value={ed.resolution}
+                          onChange={(e) => {
+                            const next = [...draft.editions];
+                            next[idx] = { ...ed, resolution: e.target.value };
+                            setDraft((d) => ({ ...d, editions: next }));
+                          }}
+                          placeholder="1920 × 1080"
+                          aria-label={`Edition ${idx + 1} resolution`}
+                          className="h-9 rounded border border-white/10 bg-[#131317] px-2.5 font-mono text-xs text-zinc-200 focus:border-[#F2B705] focus:outline-none"
+                        />
+                        <input
+                          type="text"
+                          value={ed.size}
+                          onChange={(e) => {
+                            const next = [...draft.editions];
+                            next[idx] = { ...ed, size: e.target.value };
+                            setDraft((d) => ({ ...d, editions: next }));
+                          }}
+                          placeholder="2.4 GB"
+                          aria-label={`Edition ${idx + 1} size`}
+                          className="h-9 rounded border border-white/10 bg-[#131317] px-2.5 font-mono text-xs text-[#F2B705] focus:border-[#F2B705] focus:outline-none"
+                        />
+                        <input
+                          type="text"
+                          value={ed.audio}
+                          onChange={(e) => {
+                            const next = [...draft.editions];
+                            next[idx] = { ...ed, audio: e.target.value };
+                            setDraft((d) => ({ ...d, editions: next }));
+                          }}
+                          placeholder="Dual Audio 5.1"
+                          aria-label={`Edition ${idx + 1} audio`}
+                          className="h-9 rounded border border-white/10 bg-[#131317] px-2.5 text-xs text-zinc-200 focus:border-[#F2B705] focus:outline-none"
+                        />
+                        <div className="flex justify-end">
+                          <button
+                            type="button"
+                            disabled={draft.editions.length <= 1}
+                            onClick={() =>
+                              setDraft((d) => ({
+                                ...d,
+                                editions: d.editions.filter((_, i) => i !== idx),
+                              }))
+                            }
+                            aria-label="Remove resolution tier"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded border border-white/10 text-zinc-400 hover:text-red-400 disabled:opacity-30 cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Download Link URL Input */}
+                      <div className="relative">
+                        <Link2
+                          className={`pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 ${
+                            isSafeDownloadUrl(ed.downloadUrl)
+                              ? 'text-emerald-400'
+                              : 'text-zinc-500'
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <input
+                          type="url"
+                          maxLength={BLUEPRINT_LIMITS.downloadUrlMax}
+                          value={ed.downloadUrl || ''}
+                          onChange={(e) => {
+                            const next = [...draft.editions];
+                            next[idx] = { ...ed, downloadUrl: e.target.value };
+                            setDraft((d) => ({ ...d, editions: next }));
+                          }}
+                          placeholder="Download button link (https://example.com/file.mkv) — optional"
+                          aria-label={`Download URL for ${ed.label || `tier ${idx + 1}`}`}
+                          className="h-9 w-full rounded border border-white/10 bg-[#131317] pr-3 pl-8 font-mono text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-[#F2B705] focus:outline-none"
+                        />
                       </div>
                     </div>
                   ))}

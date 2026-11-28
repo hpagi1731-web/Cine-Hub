@@ -106,7 +106,7 @@
         },
         "editions": {
           "type": "array",
-          "description": "Bounded list of up to 8 downloadable/streamable resolution tiers."
+          "description": "Bounded list of up to 8 downloadable/streamable resolution tiers, each optionally including an http(s) downloadUrl (max 1000 chars)."
         },
         "sceneFrames": {
           "type": "array",

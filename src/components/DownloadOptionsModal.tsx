@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Check, Download, ExternalLink, Play, X } from 'lucide-react';
 import { CatalogTitle, ReleaseEdition } from '../data/catalog';
+import { isSafeDownloadUrl } from '../lib/catalogService';
 import { PosterArtwork } from './PosterArtwork';
 
 interface DownloadOptionsModalProps {
@@ -80,6 +81,8 @@ export function DownloadOptionsModal({
         <div className="max-h-[60vh] divide-y divide-white/[0.06] overflow-y-auto px-4 py-2 sm:px-5">
           {item.editions.map((edition) => {
             const isQueued = queuedEditionIds.has(edition.id);
+            const hasCustomLink = isSafeDownloadUrl(edition.downloadUrl);
+            const safeUrl = hasCustomLink ? edition.downloadUrl!.trim() : '';
             return (
               <div
                 key={edition.id}
@@ -96,6 +99,11 @@ export function DownloadOptionsModal({
                   </div>
                   <div className="mt-0.5 font-mono text-[11px] text-zinc-400 tabular-nums">
                     {edition.resolution} · {edition.codec} · {edition.audio}
+                    {hasCustomLink && (
+                      <>
+                        {' '}· <span className="text-emerald-400">Direct Link</span>
+                      </>
+                    )}
                   </div>
                 </div>
 
@@ -112,27 +120,40 @@ export function DownloadOptionsModal({
                     <span>Preview</span>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => onQueueEdition(item, edition)}
-                    className={`inline-flex h-9 items-center gap-1.5 rounded-md px-3.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                      isQueued
-                        ? 'border border-emerald-500/30 bg-emerald-500/15 text-emerald-400'
-                        : 'bg-[#F2B705] text-[#09090B] hover:bg-[#eab308]'
-                    }`}
-                  >
-                    {isQueued ? (
-                      <>
-                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>In Downloads</span>
-                      </>
-                    ) : (
-                      <>
-                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Download</span>
-                      </>
-                    )}
-                  </button>
+                  {hasCustomLink ? (
+                    <a
+                      href={safeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => onQueueEdition(item, edition)}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#F2B705] px-3.5 text-xs font-semibold text-[#09090B] transition-colors hover:bg-[#eab308] whitespace-nowrap shrink-0"
+                    >
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Download</span>
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onQueueEdition(item, edition)}
+                      className={`inline-flex h-9 items-center gap-1.5 rounded-md px-3.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        isQueued
+                          ? 'border border-emerald-500/30 bg-emerald-500/15 text-emerald-400'
+                          : 'bg-[#F2B705] text-[#09090B] hover:bg-[#eab308]'
+                      }`}
+                    >
+                      {isQueued ? (
+                        <>
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>In Downloads</span>
+                        </>
+                      ) : (
+                        <>
+                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Download</span>
+                        </>
+                      )}
+                    </button>
+                  )}
                 </div>
               </div>
             );
