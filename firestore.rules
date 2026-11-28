@@ -9,7 +9,7 @@ service cloud.firestore {
 
     // --- Primitive Helpers ---
     function isValidId(id) {
-      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
     }
 
     function incoming() {
@@ -37,7 +37,9 @@ service cloud.firestore {
     }
 
     function isBootstrappedAdmin() {
-      return isVerified() && request.auth.token.email == 'hjpagi@gmail.com';
+      return isVerified() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'hjpagi@gmail.com';
     }
 
     function isAdmin() {
@@ -160,8 +162,8 @@ service cloud.firestore {
 
     // --- Collection: /titles/{titleId} ---
     match /titles/{titleId} {
-      allow get: if isValidId(titleId) && (existing().status == 'published' || isAdmin());
-      allow list: if existing().status == 'published' || isBootstrappedAdmin();
+      allow get: if isValidId(titleId) && (isAdmin() || (resource != null && existing().status == 'published'));
+      allow list: if isBootstrappedAdmin() || existing().status == 'published';
 
       allow create: if isVerified() &&
         isValidId(titleId) &&

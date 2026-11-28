@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  CATALOG_TITLES,
   MediaCategory,
   PosterMotif,
   ReleaseEdition,
@@ -106,6 +107,23 @@ const CATEGORIES: MediaCategory[] = [
 ];
 
 const RESOLUTIONS: ResolutionTier[] = ['4K UHD', '1080p HDR', '1080p', '720p'];
+
+function formatAdminError(err: unknown, fallback: string): string {
+  if (!(err instanceof Error)) return fallback;
+  try {
+    const parsed = JSON.parse(err.message) as {
+      error?: string;
+      operationType?: string;
+      path?: string;
+    };
+    if (parsed && typeof parsed.error === 'string') {
+      return `${parsed.error}${parsed.path ? ` (${parsed.operationType || 'op'} ${parsed.path})` : ''}`;
+    }
+  } catch {
+    // Plain error string
+  }
+  return err.message || fallback;
+}
 
 interface EditorDraft {
   id: string;
@@ -353,7 +371,7 @@ export function AdminPanel({
         onNotify('All starter releases are already in Firestore');
       }
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Failed to import starter catalog');
+      onNotify(formatAdminError(err, 'Failed to import starter catalog'));
     } finally {
       setSeeding(false);
     }
@@ -388,7 +406,7 @@ export function AdminPanel({
           : `Moved "${item.title}" to drafts`
       );
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Could not update status');
+      onNotify(formatAdminError(err, 'Could not update status'));
     } finally {
       setBusyRowId(null);
     }
@@ -407,7 +425,7 @@ export function AdminPanel({
           : `Removed "${item.title}" from Spotlight`
       );
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Could not update featured state');
+      onNotify(formatAdminError(err, 'Could not update featured state'));
     } finally {
       setBusyRowId(null);
     }
@@ -420,7 +438,7 @@ export function AdminPanel({
       setConfirmDeleteId(null);
       onNotify(`Deleted "${item.title}" from Firestore`);
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Failed to delete title');
+      onNotify(formatAdminError(err, 'Failed to delete title'));
     } finally {
       setBusyRowId(null);
     }
@@ -579,7 +597,7 @@ export function AdminPanel({
       }
       setEditorMode(null);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Could not save release.');
+      setFormError(formatAdminError(err, 'Could not save release.'));
     } finally {
       setSaving(false);
     }
@@ -854,10 +872,10 @@ export function AdminPanel({
             <div className="mb-6 flex flex-col items-start justify-between gap-4 rounded-xl border border-[#F2B705]/30 bg-[#17150E] p-5 sm:flex-row sm:items-center">
               <div>
                 <div className="font-display text-base font-semibold text-white">
-                  Your Firestore database is ready — import the 16 starter releases?
+                  Your Firestore database is ready — import the {CATALOG_TITLES.length} starter releases?
                 </div>
                 <p className="mt-1 text-xs text-zinc-300">
-                  Import all 16 pre-built Bollywood, Hollywood, South Cinema, and Web Series titles into Firestore so you can edit or delete them live, or add your own title from scratch.
+                  Import all {CATALOG_TITLES.length} pre-built Bollywood, Hollywood, South Cinema, and Web Series titles into Firestore so you can edit or delete them live, or add your own title from scratch.
                 </p>
               </div>
               <button
@@ -867,7 +885,7 @@ export function AdminPanel({
                 className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#F2B705] px-4 text-xs font-semibold text-[#09090B] hover:bg-[#eab308] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Database className="h-4 w-4" aria-hidden="true" />
-                <span>{seeding ? 'Importing...' : 'Import 16 Starter Titles'}</span>
+                <span>{seeding ? 'Importing...' : `Import ${CATALOG_TITLES.length} Starter Titles`}</span>
               </button>
             </div>
           )}
@@ -916,7 +934,7 @@ export function AdminPanel({
                 ))}
               </select>
 
-              {dbTitles.length > 0 && dbTitles.length < 16 && (
+              {dbTitles.length > 0 && dbTitles.length < CATALOG_TITLES.length && (
                 <button
                   type="button"
                   disabled={seeding}
@@ -1783,7 +1801,8 @@ export function AdminPanel({
                           aria-hidden="true"
                         />
                         <input
-                          type="url"
+                          type="text"
+                          inputMode="url"
                           maxLength={BLUEPRINT_LIMITS.downloadUrlMax}
                           value={ed.downloadUrl || ''}
                           onChange={(e) => {

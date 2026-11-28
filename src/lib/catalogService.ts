@@ -502,13 +502,18 @@ export async function deleteCatalogTitle(id: string): Promise<void> {
 
 export async function seedStarterCatalogToFirestore(uid: string): Promise<number> {
   const path = 'titles';
+  let existingIds: Set<string>;
   try {
     const existingSnap = await getDocs(collection(db, 'titles'));
-    const existingIds = new Set(existingSnap.docs.map((d) => d.id));
-    const missing = CATALOG_TITLES.filter((t) => !existingIds.has(t.id));
+    existingIds = new Set(existingSnap.docs.map((d) => d.id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
 
-    if (missing.length === 0) return 0;
+  const missing = CATALOG_TITLES.filter((t) => !existingIds.has(t.id));
+  if (missing.length === 0) return 0;
 
+  try {
     const batch = writeBatch(db);
     for (const item of missing) {
       const payload = buildSanitizedTitleFields({
