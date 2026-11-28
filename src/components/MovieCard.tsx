@@ -1,4 +1,4 @@
-import { Bookmark, Play, Star } from 'lucide-react';
+import { Bookmark, Download, Play, Star } from 'lucide-react';
 import { CatalogTitle } from '../data/catalog';
 import { PosterArtwork } from './PosterArtwork';
 
@@ -8,6 +8,7 @@ interface MovieCardProps {
   onSelect: (item: CatalogTitle) => void;
   onToggleWatchlist: (id: string) => void;
   onPlayPreview: (item: CatalogTitle) => void;
+  onDownload: (item: CatalogTitle) => void;
 }
 
 export function MovieCard({
@@ -16,6 +17,7 @@ export function MovieCard({
   onSelect,
   onToggleWatchlist,
   onPlayPreview,
+  onDownload,
 }: MovieCardProps) {
   return (
     <article className="group flex flex-col">
@@ -104,6 +106,16 @@ export function MovieCard({
           {item.editions.map((ed) => ed.label.split(' ')[0]).join(' / ')} ·{' '}
           {item.mediaSpecs.videoCodec.split(' ')[0]}
         </div>
+
+        <button
+          type="button"
+          onClick={() => onDownload(item)}
+          aria-label={`Download ${item.title}`}
+          className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#F2B705]/35 bg-[#131317] px-3 text-xs font-semibold text-[#F2B705] transition-colors duration-150 hover:border-[#F2B705] hover:bg-[#F2B705] hover:text-[#09090B] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2B705]"
+        >
+          <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>Download</span>
+        </button>
       </div>
     </article>
   );

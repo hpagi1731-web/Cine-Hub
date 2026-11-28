@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { ChevronLeft, ChevronRight, Info, Play, Star } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Info, Play, Star } from 'lucide-react';
 import { CatalogTitle, HERO_BANNER_IMAGE } from '../data/catalog';
 import { PosterArtwork } from './PosterArtwork';
 
@@ -8,6 +8,7 @@ interface HeroSpotlightProps {
   trending: CatalogTitle[];
   onSelectTitle: (title: CatalogTitle) => void;
   onPlayPreview: (title: CatalogTitle) => void;
+  onDownload: (title: CatalogTitle) => void;
 }
 
 export function HeroSpotlight({
@@ -15,6 +16,7 @@ export function HeroSpotlight({
   trending,
   onSelectTitle,
   onPlayPreview,
+  onDownload,
 }: HeroSpotlightProps) {
   const railRef = useRef<HTMLDivElement>(null);
 
@@ -76,20 +78,29 @@ export function HeroSpotlight({
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                onClick={() => onPlayPreview(featured)}
+                onClick={() => onDownload(featured)}
                 className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#F2B705] px-5 text-sm font-semibold text-[#09090B] transition-colors duration-150 hover:bg-[#eab308] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2B705]"
               >
-                <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-                <span>Watch 4K Preview</span>
+                <Download className="h-4 w-4" aria-hidden="true" />
+                <span>Download 4K</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onPlayPreview(featured)}
+                className="inline-flex h-11 items-center gap-2 rounded-lg border border-white/15 bg-white/[0.03] px-4 text-sm font-medium text-zinc-100 transition-colors duration-150 hover:bg-white/[0.08] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2B705]"
+              >
+                <Play className="h-4 w-4" aria-hidden="true" />
+                <span>Preview</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => onSelectTitle(featured)}
-                className="inline-flex h-11 items-center gap-2 rounded-lg border border-white/15 bg-white/[0.03] px-5 text-sm font-medium text-zinc-100 transition-colors duration-150 hover:bg-white/[0.08] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2B705]"
+                className="inline-flex h-11 items-center gap-2 rounded-lg border border-white/15 bg-white/[0.03] px-4 text-sm font-medium text-zinc-100 transition-colors duration-150 hover:bg-white/[0.08] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2B705]"
               >
                 <Info className="h-4 w-4" aria-hidden="true" />
-                <span>Release Specs & Files</span>
+                <span>Details</span>
               </button>
             </div>
           </div>
@@ -150,30 +161,44 @@ export function HeroSpotlight({
           className="cinema-scroll flex gap-3.5 overflow-x-auto pb-3"
         >
           {trending.map((item, idx) => (
-            <button
+            <div
               key={item.id}
-              type="button"
-              onClick={() => onSelectTitle(item)}
-              className="group relative w-[148px] shrink-0 text-left sm:w-[164px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2B705]"
+              className="group relative flex w-[148px] shrink-0 flex-col sm:w-[164px]"
             >
-              <div className="relative aspect-[3/4] overflow-hidden rounded-lg border border-white/[0.08] bg-[#131317]">
-                <PosterArtwork item={item} className="h-full w-full" />
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/55 to-transparent p-2.5 pt-10">
-                  <div className="flex items-center justify-between font-mono text-[11px] tabular-nums">
-                    <span className="font-semibold text-[#F2B705]">
-                      #{idx + 1}
-                    </span>
-                    <span className="text-zinc-200">{item.topResolution}</span>
+              <button
+                type="button"
+                onClick={() => onSelectTitle(item)}
+                className="text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2B705]"
+              >
+                <div className="relative aspect-[3/4] overflow-hidden rounded-lg border border-white/[0.08] bg-[#131317]">
+                  <PosterArtwork item={item} className="h-full w-full" />
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/55 to-transparent p-2.5 pt-10">
+                    <div className="flex items-center justify-between font-mono text-[11px] tabular-nums">
+                      <span className="font-semibold text-[#F2B705]">
+                        #{idx + 1}
+                      </span>
+                      <span className="text-zinc-200">{item.topResolution}</span>
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div className="mt-2 truncate text-xs font-semibold text-zinc-100 group-hover:text-[#F2B705] transition-colors">
-                {item.title}
-              </div>
-              <div className="mt-0.5 truncate text-[11px] text-zinc-400 tabular-nums">
-                {item.year} · {item.isDualAudio ? 'Dual Audio' : item.languages[0]}
-              </div>
-            </button>
+                <div className="mt-2 truncate text-xs font-semibold text-zinc-100 group-hover:text-[#F2B705] transition-colors">
+                  {item.title}
+                </div>
+                <div className="mt-0.5 truncate text-[11px] text-zinc-400 tabular-nums">
+                  {item.year} · {item.isDualAudio ? 'Dual Audio' : item.languages[0]}
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onDownload(item)}
+                aria-label={`Download ${item.title}`}
+                className="mt-2 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md border border-[#F2B705]/30 bg-[#131317] px-2 text-[11px] font-semibold text-[#F2B705] transition-colors hover:border-[#F2B705] hover:bg-[#F2B705] hover:text-[#09090B] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Download className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span>Download</span>
+              </button>
+            </div>
           ))}
         </div>
       </div>

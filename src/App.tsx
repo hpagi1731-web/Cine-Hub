@@ -12,6 +12,7 @@ import {
   QuickFilter,
   SortOption,
 } from './components/DirectoryControls';
+import { DownloadOptionsModal } from './components/DownloadOptionsModal';
 import { Header, NavTab } from './components/Header';
 import { HeroSpotlight } from './components/HeroSpotlight';
 import { MovieCard } from './components/MovieCard';
@@ -48,6 +49,7 @@ export default function App() {
   const [currentPage, setCurrentPage] = useState(1);
 
   const [selectedTitleId, setSelectedTitleId] = useState<string | null>(null);
+  const [downloadTarget, setDownloadTarget] = useState<CatalogTitle | null>(null);
   const [previewTarget, setPreviewTarget] = useState<{
     item: CatalogTitle;
     quality?: string;
@@ -476,6 +478,7 @@ export default function App() {
           onRateTitle={handleRateTitle}
           onPlayPreview={(item, quality) => setPreviewTarget({ item, quality })}
           onQueueEdition={handleQueueEdition}
+          onDownload={(title) => setDownloadTarget(title)}
           onNotify={showToast}
         />
       ) : (
@@ -492,6 +495,7 @@ export default function App() {
                 onPlayPreview={(item) =>
                   setPreviewTarget({ item, quality: item.topResolution })
                 }
+                onDownload={(title) => setDownloadTarget(title)}
               />
             )}
 
@@ -560,6 +564,7 @@ export default function App() {
                           quality: title.topResolution,
                         })
                       }
+                      onDownload={(title) => setDownloadTarget(title)}
                     />
                   ))}
                 </div>
@@ -681,6 +686,19 @@ export default function App() {
           )
         }
       />
+
+      {/* Quick Download Options Modal */}
+      {downloadTarget && (
+        <DownloadOptionsModal
+          item={downloadTarget}
+          queuedEditionIds={queuedEditionIds}
+          onClose={() => setDownloadTarget(null)}
+          onQueueEdition={handleQueueEdition}
+          onPlayPreview={(item, quality) => setPreviewTarget({ item, quality })}
+          onOpenDetails={(item) => setSelectedTitleId(item.id)}
+          onOpenQueueDrawer={() => setDrawerOpen(true)}
+        />
+      )}
 
       {/* Interactive 4K Preview Player */}
       {previewTarget && (

@@ -29,6 +29,7 @@ interface TitleDetailViewProps {
   onRateTitle: (id: string, rating: number) => void;
   onPlayPreview: (item: CatalogTitle, initialQuality?: string) => void;
   onQueueEdition: (item: CatalogTitle, edition: ReleaseEdition) => void;
+  onDownload: (item: CatalogTitle) => void;
   onNotify: (message: string) => void;
 }
 
@@ -44,6 +45,7 @@ export function TitleDetailView({
   onRateTitle,
   onPlayPreview,
   onQueueEdition,
+  onDownload,
   onNotify,
 }: TitleDetailViewProps) {
   const [activeSeason, setActiveSeason] = useState(0);
@@ -535,22 +537,32 @@ export function TitleDetailView({
           </h2>
           <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
             {related.map((rel) => (
-              <button
-                key={rel.id}
-                type="button"
-                onClick={() => onSelectTitle(rel)}
-                className="group text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2B705]"
-              >
-                <div className="aspect-[3/4] overflow-hidden rounded-lg border border-white/[0.08] bg-[#131317]">
-                  <PosterArtwork item={rel} className="h-full w-full" />
-                </div>
-                <div className="mt-2 line-clamp-1 text-sm font-semibold text-zinc-100 group-hover:text-[#F2B705] transition-colors">
-                  {rel.title}
-                </div>
-                <div className="mt-0.5 font-mono text-xs text-zinc-400 tabular-nums">
-                  {rel.year} · {rel.topResolution} · ★ {rel.imdbRating.toFixed(1)}
-                </div>
-              </button>
+              <div key={rel.id} className="group flex flex-col">
+                <button
+                  type="button"
+                  onClick={() => onSelectTitle(rel)}
+                  className="text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2B705]"
+                >
+                  <div className="aspect-[3/4] overflow-hidden rounded-lg border border-white/[0.08] bg-[#131317]">
+                    <PosterArtwork item={rel} className="h-full w-full" />
+                  </div>
+                  <div className="mt-2 line-clamp-1 text-sm font-semibold text-zinc-100 group-hover:text-[#F2B705] transition-colors">
+                    {rel.title}
+                  </div>
+                  <div className="mt-0.5 font-mono text-xs text-zinc-400 tabular-nums">
+                    {rel.year} · {rel.topResolution} · ★ {rel.imdbRating.toFixed(1)}
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDownload(rel)}
+                  aria-label={`Download ${rel.title}`}
+                  className="mt-2.5 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-[#F2B705]/35 bg-[#131317] px-3 text-xs font-semibold text-[#F2B705] transition-colors hover:border-[#F2B705] hover:bg-[#F2B705] hover:text-[#09090B] whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Download</span>
+                </button>
+              </div>
             ))}
           </div>
         </section>
