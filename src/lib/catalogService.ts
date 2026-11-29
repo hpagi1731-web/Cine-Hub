@@ -12,7 +12,6 @@ import {
   Timestamp,
   updateDoc,
   where,
-  writeBatch,
 } from 'firebase/firestore';
 import {
   CATALOG_TITLES,
@@ -513,26 +512,36 @@ export async function seedStarterCatalogToFirestore(uid: string): Promise<number
   const missing = CATALOG_TITLES.filter((t) => !existingIds.has(t.id));
   if (missing.length === 0) return 0;
 
-  try {
-    const batch = writeBatch(db);
-    for (const item of missing) {
-      const payload = buildSanitizedTitleFields({
-        ...item,
-        status: 'published',
-        featured: Boolean(item.featured),
-      });
-      batch.set(doc(db, 'titles', item.id), {
-        ...payload,
-        createdBy: uid,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-    await batch.commit();
-    return missing.length;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
+  // Write each document via its own setDoc request (in small concurrent chunks)
+  // rather than a single 22-doc writeBatch, so each write stays well under
+  // Firestore's 1,000 security-rule expression evaluation limit per request.
+  const CHUNK_SIZE = 4;
+  let imported = 0;
+  for (let i = 0; i < missing.length; i += CHUNK_SIZE) {
+    const chunk = missing.slice(i, i + CHUNK_SIZE);
+    await Promise.all(
+      chunk.map(async (item) => {
+        const docPath = `titles/${item.id}`;
+        try {
+          const payload = buildSanitizedTitleFields({
+            ...item,
+            status: 'published',
+            featured: Boolean(item.featured),
+          });
+          await setDoc(doc(db, 'titles', item.id), {
+            ...payload,
+            createdBy: uid,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          imported += 1;
+        } catch (error) {
+          handleFirestoreError(error, OperationType.CREATE, docPath);
+        }
+      })
+    );
   }
+  return imported;
 }
 
 // --- User Watchlist & Ratings Sync ---
